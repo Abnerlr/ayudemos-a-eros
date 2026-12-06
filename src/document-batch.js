@@ -6,6 +6,12 @@ export function validateDocuments(files) {
     }
   }
 }
+export function appendDocuments(current, additions) {
+  validateDocuments(additions);
+  const key = file => JSON.stringify([file.name,file.size,file.type,file.lastModified ?? 0]);
+  const known = new Set(current.map(key));
+  return [...current, ...additions.filter(file => { const id=key(file); if(known.has(id))return false; known.add(id); return true; })];
+}
 // La misma selección conserva su avance al reintentar: no duplica archivos ni registros.
 export async function saveDocumentBatch(files, metadata, { upload, save, progress = () => {}, cache = new Map() }) {
   validateDocuments(files);

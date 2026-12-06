@@ -1,7 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { validateDocuments,saveDocumentBatch } from '../src/document-batch.js';
+import { validateDocuments,saveDocumentBatch,appendDocuments } from '../src/document-batch.js';
 const files = () => [{name:'placa1.jpg',type:'image/jpeg',size:100},{name:'placa2.png',type:'image/png',size:200}];
+test('Agregar imágenes en selecciones separadas conserva las anteriores sin duplicarlas',()=>{
+ const [one,two]=files(); const first=appendDocuments([],[one]); const both=appendDocuments(first,[two]);
+ assert.equal(first.length,1);assert.deepEqual(both,[one,two]);assert.deepEqual(appendDocuments(both,[{...one}]),both);
+ assert.throws(()=>appendDocuments(both,[{name:'malo.exe',type:'unknown',size:1}]),/malo.exe/);assert.equal(both.length,2);
+});
 test('Guarda dos radiografías con títulos distintos y metadatos compartidos',async()=>{
  const uploads=[],records=[],progress=[];
  const count=await saveDocumentBatch(files(),{title:'Radiografías',category:'radiografia',stage_id:'first'},{upload:async f=>{uploads.push(f.name);return f.name;},save:async(t,id,data)=>{records.push(data);return data.path;},progress:(i,n)=>progress.push([i,n])});
