@@ -1,8 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { finances, toMinor, csv, date, esc } from '../src/core.js';
+import { finances, toMinor, csv, date, esc, contributionName, consentMessage, friendlyError } from '../src/core.js';
 const stages = [{ id: 'first' }, { id: 'surgery', goal_minor: 31500000 }, { id: 'recovery' }];
 const c = (stage_id, amount_minor, status = 'active') => ({ stage_id, amount_minor, status });
+test('Un nombre público sin autorización se explica antes de enviar; anónimo no exige permiso', () => {
+ assert.match(consentMessage('Eduardo Rivera', false), /autorización/);
+ assert.equal(consentMessage('Eduardo Rivera', true), '');
+ for (const name of ['Anónimo', 'anonimo', '  ANÓNIMO  ']) {
+  assert.equal(contributionName(name),'Anónimo'); assert.equal(consentMessage(name,false),'');
+ }
+ assert.equal(contributionName(' Eduardo Rivera '),'Eduardo Rivera');
+ assert.match(friendlyError({message:'new row violates check constraint "eros_contributions_check"'}),/autorización/);
+ assert.equal(friendlyError({message:'Saldo insuficiente'}),'Saldo insuficiente');
+});
 test('Cero aportes: meta pendiente completa', () => {
  const f = finances(stages); assert.equal(f.received,0); assert.equal(f.stages[1].remaining,31500000);
 });

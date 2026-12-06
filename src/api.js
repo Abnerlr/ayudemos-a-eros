@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { friendlyError } from './core.js';
 const url = import.meta.env.VITE_SUPABASE_URL;
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 export const configured = Boolean(url && key);
@@ -7,7 +8,7 @@ export const db = configured ? createClient(url, key, { auth: { persistSession: 
 export async function rpc(name, args = {}) {
   if (!db) throw new Error('Primero configurá la conexión a Supabase.');
   const { data, error } = await db.rpc(name, args);
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(friendlyError(error));
   return data;
 }
 export const snapshot = () => rpc('eros_snapshot');

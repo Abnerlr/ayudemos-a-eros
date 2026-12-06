@@ -1,6 +1,6 @@
 import './style.css';
 import { configured, db, snapshot, rpc, adminData, save, fileUrl, upload } from './api.js';
-import { esc, money, percentText, date, datetime, finances, toMinor, csv } from './core.js';
+import { esc, money, percentText, date, datetime, finances, toMinor, csv, contributionName, consentMessage } from './core.js';
 
 const app = document.querySelector('#app');
 const paw = `<svg viewBox="0 0 64 64" fill="currentColor" aria-hidden="true"><ellipse cx="15" cy="24" rx="7" ry="10" transform="rotate(-25 15 24)"/><ellipse cx="31" cy="16" rx="7" ry="10"/><ellipse cx="48" cy="24" rx="7" ry="10" transform="rotate(25 48 24)"/><path d="M13 46c0-10 11-19 19-19s19 9 19 19c0 13-13 7-19 7s-19 6-19-7Z"/></svg>`;
@@ -129,7 +129,7 @@ function fieldHTML(field, row) {
  const value = row ? row[field.name] : field.value ?? '';
  const req = field.required ? 'required' : '';
  const id = `field-${field.name}`;
- if (field.type === 'checkbox') return `<label class="check-label"><input id="${id}" name="${field.name}" type="checkbox" ${value ? 'checked' : ''} ${req}>${esc(field.label)}</label>`;
+ if (field.type === 'checkbox') return `<label class="check-label"><input id="${id}" name="${field.name}" type="checkbox" ${value ? 'checked' : ''} ${req} ${tab === 'contributions' && field.name === 'consent' ? 'aria-describedby="consent-hint"' : ''}>${esc(field.label)}</label>${tab === 'contributions' && field.name === 'consent' ? '<p id="consent-hint" class="fine-print">Para mostrar un nombre público, necesitás autorización de esa persona.</p><button type="button" class="text-link" id="use-anonymous">Registrar como Anónimo</button>' : ''}`;
  let input;
  const options = {
   stage: adminState.stages.map(s => [s.id,s.name]),
@@ -177,6 +177,21 @@ async function previewPath(path) {
  catch(e) { popup?.close(); toast(e.message); }
 }
 function bindAdmin(row) {
+ if (tab === 'contributions') {
+  const name = document.querySelector('#field-public_name');
+  const consent = document.querySelector('#field-consent');
+  const validateConsent = () => {
+   const message = consentMessage(name.value, consent.checked);
+   consent.setCustomValidity(message);
+   document.querySelector('#consent-hint').textContent = message || (contributionName(name.value) === 'Anónimo' ? 'El aporte se mostrará como Anónimo. No necesitás autorización para publicar un nombre.' : 'Tenés marcada la autorización para publicar este nombre.');
+  };
+  name.addEventListener('input', validateConsent);
+  consent.addEventListener('change', validateConsent);
+  document.querySelector('#use-anonymous').onclick = () => {
+   name.value = 'Anónimo'; consent.checked = false; validateConsent(); document.querySelector('#save-error').textContent = ''; name.focus();
+  };
+  validateConsent();
+ }
  document.querySelector('#logout').onclick = async () => { await db.auth.signOut(); adminState = null; editing = null; renderLogin(); };
  document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; editing = null; renderAdmin(); });
  document.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => { editing = b.dataset.edit; renderAdmin(); document.querySelector('.editor')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
@@ -202,6 +217,11 @@ function bindAdmin(row) {
     else if (field.type === 'checkbox') data[field.name] = value === 'on';
     else if (field.type === 'money') data[field.name] = value ? toMinor(value) : null;
     else data[field.name] = value === '' && ['date','photo','thanks','document'].includes(field.type) ? null : value;
+   }
+   if (tab === 'contributions') {
+    data.public_name = contributionName(data.public_name);
+    const message = consentMessage(data.public_name, data.consent);
+    if (message) throw new Error(message);
    }
    data.change_reason = form.get('change_reason');
    await save(tab,editing,data); if (localPreview) URL.revokeObjectURL(localPreview); adminState = await adminData(); editing = null; renderAdmin(); toast('Registro guardado. La página pública mostrará el cambio al actualizar.');

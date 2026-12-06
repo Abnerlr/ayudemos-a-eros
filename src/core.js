@@ -11,6 +11,20 @@ export function toMinor(value) {
   return amount;
 }
 export const money = minor => currency(Number(minor) / 100);
+export function contributionName(value) {
+  const name = String(value ?? '').trim();
+  return name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase() === 'anonimo' ? 'Anónimo' : name;
+}
+export function consentMessage(name, consent) {
+  return contributionName(name) && contributionName(name) !== 'Anónimo' && !consent
+    ? 'Para publicar este nombre, marcá que tenés autorización. Si no la tenés, elegí “Registrar como Anónimo”.' : '';
+}
+export function friendlyError(error) {
+  const message = String(error?.message ?? error);
+  return message.includes('"eros_contributions_check"')
+    ? 'Para publicar el nombre de quien aportó, necesitás su autorización. Marcá la casilla correspondiente o registrá el aporte como “Anónimo”.'
+    : message;
+}
 export const percentText = value => value > 0 && value < 0.1 ? '< 0,1' : new Intl.NumberFormat('es-CR', { maximumFractionDigits: 1 }).format(Math.floor(value * 10) / 10);
 export function finances(stages, contributions = [], expenses = [], transfers = []) {
   const active = rows => rows.filter(r => r.status === 'active');
