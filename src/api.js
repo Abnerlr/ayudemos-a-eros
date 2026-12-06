@@ -1,0 +1,29 @@
+import { createClient } from '@supabase/supabase-js';
+const url = import.meta.env.VITE_SUPABASE_URL;
+const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+export const configured = Boolean(url && key);
+// Sesión en memoria: no se guardan datos financieros ni credenciales en localStorage.
+export const db = configured ? createClient(url, key, { auth: { persistSession: false, autoRefreshToken: true, detectSessionInUrl: false } }) : null;
+export async function rpc(name, args = {}) {
+  if (!db) throw new Error('Primero configurá la conexión a Supabase.');
+  const { data, error } = await db.rpc(name, args);
+  if (error) throw new Error(error.message);
+  return data;
+}
+export const snapshot = () => rpc('eros_snapshot');
+export const save = (table, id, payload) => rpc('eros_save', { p_table: table, p_id: id || null, p_data: payload });
+export const adminData = () => rpc('eros_admin_data');
+export async function fileUrl(path) {
+  const { data, error } = await db.storage.from('eros-files').createSignedUrl(path, 300);
+  if (error) throw new Error('No se pudo abrir el archivo. Actualizá e intentá de nuevo.');
+  return data.signedUrl;
+}
+export async function upload(file) {
+  const allowed = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
+  if (!allowed.includes(file.type) || file.size > 10 * 1024 * 1024) throw new Error('Usá JPG, PNG, WebP o PDF de hasta 10 MB.');
+  const ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf' }[file.type];
+  const path = `uploads/${crypto.randomUUID()}.${ext}`;
+  const { error } = await db.storage.from('eros-files').upload(path, file, { contentType: file.type, upsert: false });
+  if (error) throw new Error(error.message);
+  return path;
+}
