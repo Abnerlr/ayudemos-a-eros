@@ -32,6 +32,7 @@ create table public.eros_campaign (
   instructions text,
   contact text,
   photo_document uuid,
+  records_complete boolean not null default false,
   updated_at timestamptz not null default now(),
   change_reason text not null default 'Configuración inicial'
 );

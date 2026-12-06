@@ -1,6 +1,12 @@
 # Ayudemos a Eros
 
-Sitio público de transparencia y panel exclusivo del propietario. Preparado para GitHub Pages y Supabase. No se han creado recursos en la nube ni publicado información real.
+Sitio público de transparencia y panel exclusivo del propietario. GitHub Pages y Supabase.
+
+- Página: https://abnerlr.github.io/ayudemos-a-eros/
+- Repositorio: https://github.com/Abnerlr/ayudemos-a-eros
+- Supabase: proyecto `sleqlfskypdxtebsmzbf`, Ayudemos a Eros.
+
+La instalación del esquema inicial ya se realizó en este proyecto: no volver a ejecutar `setup.sql`. Los pasos de instalación siguientes sirven para una instalación nueva. El aviso de registros iniciales permanece visible hasta que el propietario incorpore y concilie las ayudas anteriores y marque la casilla correspondiente en Página y SINPE.
 
 ## Verlo en tu computadora
 
