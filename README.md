@@ -78,6 +78,8 @@ Los importes se ingresan en colones, con hasta dos decimales. Internamente se gu
 ## Documentos, fotos y privacidad
 
 1. En Documentos subí PDF, JPG, PNG o WebP de hasta 10 MB. Para fotos elegí la categoría Fotografía. Los archivos nuevos quedan en un bucket privado.
+
+Podés seleccionar varios archivos de una vez (Ctrl o Shift en el selector). Cada uno se guardará como documento independiente, con la misma etapa, categoría, descripción y fecha; si seleccionás varios, el título incorpora su número. Revisá todas las vistas previas antes de marcar la revisión o publicación. El botón muestra el avance. Si alguno falla, volvé a guardar la misma selección: se reintentan solo los pendientes sin duplicar los completados.
 2. Revisá el archivo desde el panel. La página **no redacta automáticamente** números de cédula, teléfonos, cuentas o comprobantes. Prepará una copia con esos datos ocultos antes de subirla para publicación.
 3. Marcá que revisaste el contenido y después publicalo. La base de datos bloquea publicar un documento sin revisión.
 4. Seleccioná una fotografía publicada de Eros en Página y SINPE. Las novedades también pueden usar una fotografía publicada.

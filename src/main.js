@@ -1,4 +1,5 @@
 import './style.css';
+import { validateDocuments, saveDocumentBatch } from './document-batch.js';
 import { configured, db, snapshot, rpc, adminData, save, fileUrl, upload, deleteDocument } from './api.js';
 import { esc, money, percentText, date, datetime, finances, toMinor, csv, contributionName, consentMessage } from './core.js';
 
@@ -141,7 +142,7 @@ function fieldHTML(field, row) {
  };
  if (options[field.type]) input = `<select id="${id}" name="${field.name}" ${req}>${options[field.type].map(([k,v]) => `<option value="${esc(k)}" ${value === k ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>`;
  else if (field.type === 'textarea') input = `<textarea id="${id}" name="${field.name}" rows="4" ${req} maxlength="6000">${esc(value)}</textarea>`;
- else if (field.type === 'file') input = `${row?.path ? `<p class="fine-print">Archivo conservado. Para publicar otro archivo, creá un documento nuevo.</p><button type="button" class="text-link" id="preview-existing">Revisar archivo actual</button>` : `<input id="${id}" name="${field.name}" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required><div id="file-preview"></div>`}`;
+ else if (field.type === 'file') input = `${row?.path ? `<p class="fine-print">Archivo conservado. Para publicar otro archivo, creá un documento nuevo.</p><button type="button" class="text-link" id="preview-existing">Revisar archivo actual</button>` : `<input id="${id}" name="${field.name}" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple required aria-describedby="batch-upload-hint"><p id="batch-upload-hint" class="fine-print">Podés seleccionar varios archivos a la vez. Máximo 10 MB por archivo. Revisá todos antes de publicarlos.</p><div id="file-preview"></div>`}`;
  else input = `<input id="${id}" name="${field.name}" type="${field.type === 'money' ? 'number' : field.type || 'text'}" ${field.type === 'money' ? 'min="0.01" max="1000000000" step="0.01" inputmode="decimal"' : ''} value="${esc(field.type === 'money' && value !== '' && value !== null ? Number(value) / 100 : value)}" ${req} ${field.type === 'date' ? '' : 'maxlength="1000"'}>`;
  return `<label class="form-field" for="${id}"><span>${esc(field.label)}</span>${input}</label>`;
 }
@@ -221,21 +222,29 @@ function bindAdmin(row) {
  });
  document.querySelectorAll('[data-close-delete]').forEach(b => b.onclick = () => { document.querySelector('#delete-document-dialog').close(); renderAdmin(); });
  document.querySelector('#preview-existing')?.addEventListener('click', () => previewPath(row.path));
- let localPreview;
+ let localPreviews = [], batchCache = new Map();
  document.querySelector('input[type=file]')?.addEventListener('change', e => {
-  if (localPreview) URL.revokeObjectURL(localPreview);
-  const file = e.target.files[0]; const container = document.querySelector('#file-preview');
-  if (!file) { container.innerHTML = ''; return; }
-  localPreview = URL.createObjectURL(file);
-  container.innerHTML = `${file.type.startsWith('image/') ? `<img src="${esc(localPreview)}" alt="Vista previa del archivo seleccionado">` : ''}<a class="text-link" href="${esc(localPreview)}" target="_blank" rel="noopener">Revisar archivo seleccionado</a>`;
+  localPreviews.forEach(url => URL.revokeObjectURL(url)); localPreviews = []; batchCache = new Map();
+  const files = [...e.target.files]; const container = document.querySelector('#file-preview');
+  if (!files.length) { container.innerHTML = ''; return; }
+  try { validateDocuments(files); document.querySelector('#save-error').textContent = ''; }
+  catch(error) { document.querySelector('#save-error').textContent = error.message; }
+  container.innerHTML = `<p>${files.length} archivo${files.length === 1 ? '' : 's'} seleccionado${files.length === 1 ? '' : 's'}. Se guardarán por separado con los datos de este formulario.</p>` + files.map((file,index) => {
+   const url = URL.createObjectURL(file); localPreviews.push(url);
+   return `<div class="batch-file"><strong>${index+1}. ${esc(file.name)}</strong>${file.type.startsWith('image/') ? `<img src="${esc(url)}" alt="Vista previa de ${esc(file.name)}">` : ''}<a class="text-link" href="${esc(url)}" target="_blank" rel="noopener">Revisar archivo</a></div>`;
+  }).join('');
  });
  document.querySelector('#editor-form')?.addEventListener('submit', async e => {
-  e.preventDefault(); const button = document.querySelector('#save-button'); button.disabled = true; const errorEl = document.querySelector('#save-error'); errorEl.textContent = '';
+  e.preventDefault(); const button = document.querySelector('#save-button'); const originalLabel = button.textContent; button.disabled = true; const errorEl = document.querySelector('#save-error'); errorEl.textContent = '';
+  const activeTab = tab, recordId = editing;
+  const navigation = [...document.querySelectorAll('[data-tab],#logout,#cancel-edit')]; navigation.forEach(b => b.disabled = true);
+  let controls = [];
   try {
    const form = new FormData(e.target); const data = {};
+   controls = [...e.target.querySelectorAll('input,select,textarea,button'), ...document.querySelectorAll('.record-actions button')]; controls.forEach(control => control.disabled = true);
    for (const field of definitions[tab]) {
     const value = form.get(field.name);
-    if (field.type === 'file') { if (!row?.path) { if (!(value instanceof File) || !value.size) throw new Error('Seleccioná un archivo.'); data.path = await upload(value); } }
+    if (field.type === 'file') { /* Los archivos nuevos se procesan juntos después de validar los datos. */ }
     else if (field.type === 'checkbox') data[field.name] = value === 'on';
     else if (field.type === 'money') data[field.name] = value ? toMinor(value) : null;
     else data[field.name] = value === '' && ['date','photo','thanks','document'].includes(field.type) ? null : value;
@@ -246,8 +255,14 @@ function bindAdmin(row) {
     if (message) throw new Error(message);
    }
    data.change_reason = form.get('change_reason');
-   await save(tab,editing,data); if (localPreview) URL.revokeObjectURL(localPreview); adminState = await adminData(); editing = null; renderAdmin(); toast('Registro guardado. La página pública mostrará el cambio al actualizar.');
-  } catch(error) { errorEl.textContent = error.message; button.disabled = false; }
+   let saved = 1;
+   if (activeTab === 'documents' && !recordId) {
+    const files = form.getAll('path').filter(file => file instanceof File && file.size);
+    saved = await saveDocumentBatch(files,data,{ upload,save,cache:batchCache,progress:(index,total) => { button.textContent = `Guardando ${index} de ${total}…`; } });
+   } else await save(activeTab,recordId,data);
+   localPreviews.forEach(url => URL.revokeObjectURL(url)); adminState = await adminData(); editing = null; renderAdmin(); toast(saved > 1 ? `${saved} documentos guardados correctamente.` : 'Registro guardado. La página pública mostrará el cambio al actualizar.');
+  } catch(error) { errorEl.textContent = error.message; }
+  finally { controls.forEach(control => control.disabled = false); button.disabled = false; button.textContent = originalLabel; navigation.forEach(b => b.disabled = false); }
  });
  document.querySelectorAll('[data-void]').forEach(b => b.onclick = () => {
   const dialog = document.querySelector('#void-dialog'); const form = document.querySelector('#void-form'); form.reset(); document.querySelector('#void-error').textContent = '';
