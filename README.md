@@ -6,7 +6,9 @@ Sitio público de transparencia y panel exclusivo del propietario. GitHub Pages 
 - Repositorio: https://github.com/Abnerlr/ayudemos-a-eros
 - Supabase: proyecto `sleqlfskypdxtebsmzbf`, Ayudemos a Eros.
 
-La instalación del esquema inicial ya se realizó en este proyecto: no volver a ejecutar `setup.sql`. Los pasos de instalación siguientes sirven para una instalación nueva. El aviso de registros iniciales permanece visible hasta que el propietario incorpore y concilie las ayudas anteriores y marque la casilla correspondiente en Página y SINPE.
+La instalación del esquema inicial y la vinculación del único propietario ya se realizaron en este proyecto: no volver a ejecutar `setup.sql` ni `owner.sql`. El registro público y los accesos anónimos de Auth están deshabilitados. El panel está en https://abnerlr.github.io/ayudemos-a-eros/#admin y usa el correo y la contraseña que el propietario creó directamente en Supabase.
+
+Los pasos de instalación siguientes sirven para una instalación nueva. El aviso de registros iniciales permanece visible hasta que el propietario incorpore y concilie las ayudas anteriores y marque la casilla correspondiente en Página y SINPE.
 
 ## Verlo en tu computadora
 
@@ -106,15 +108,18 @@ Las pruebas ejecutan PostgreSQL mediante PGlite, con roles y tablas de Auth/Stor
 
 Antes de publicar, verificá en tu proyecto real con tres sesiones: visitante, usuario ajeno de prueba y propietario. Confirmá que el visitante y el usuario ajeno no pueden escribir mediante REST/RPC, que solo ven documentos publicados, que el propietario puede registrar y corregir y que el bucket está configurado como privado. Los roles de Storage de las pruebas son una simulación de las concesiones estándar de Supabase; la prueba local no reemplaza la revisión de su configuración real.
 
-## Pendiente para el lanzamiento
+## Configuración completada
 
-- Proyecto de Supabase activo y configuración aplicada.
-- Cuenta propietaria, registro público deshabilitado y UUID configurado.
-- Repositorio y publicación de Pages.
+- Proyecto de Supabase activo y esquema aplicado.
+- Cuenta propietaria confirmada y vinculada; registro público y accesos anónimos deshabilitados.
+- Repositorio público, variables públicas de compilación y GitHub Pages publicados con HTTPS.
+- Pruebas reales de lectura pública, escritura del propietario y rechazo a usuarios ajenos.
+
+## Contenido pendiente
+
 - Fotografía real de Eros autorizada para publicar.
 - Aportes y gastos anteriores con datos confirmados.
 - Proforma, documentos y facturas revisados.
 - SINPE, titular y contacto público.
-- Revisión de permisos y flujo completo en Supabase real.
 
 No se cargaron donaciones, facturas, resultados, fechas médicas ni fotografías ficticias. Los datos iniciales son únicamente el contexto proporcionado, la meta estimada y las etapas conocidas.

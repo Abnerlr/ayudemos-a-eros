@@ -49,8 +49,19 @@ Con una API temporal local y el esquema PostgreSQL de la entrega se comprobó:
 
 Esta prueba usó exclusivamente datos temporales locales; no se incluyen en el sitio entregado.
 
-## Pendiente en el entorno real
+## Verificación en el entorno real
 
-No se conectó ni modificó ningún proyecto existente de Supabase y no se publicó un repositorio. Esto sigue la decisión de dejar el sitio listo para conectar después.
+Se creó el proyecto dedicado `sleqlfskypdxtebsmzbf` en Supabase y se publicó el repositorio `Abnerlr/ayudemos-a-eros` en GitHub Pages, tras la autorización posterior del propietario.
 
-La prueba local no certifica la configuración real de Auth, las políticas existentes de Storage, la emisión de enlaces de Supabase, el servicio de correo, la concurrencia de múltiples conexiones reales ni un despliegue de GitHub Actions. Antes de abrir la colecta, ejecutar la revisión con visitante, usuario ajeno y propietario descrita en README, y comprobar una carga y publicación reales de archivos.
+- Despliegue de GitHub Actions aprobado, incluidas las 14 pruebas y la compilación con la conexión real.
+- Página pública revisada en el navegador y consultando el proyecto real.
+- Lectura pública de campaña y etapas mediante REST/RPC comprobada.
+- Escritura anónima y consulta de administración anónima rechazadas con HTTP 401.
+- Notas, auditoría y documentos privados sin filas visibles al visitante.
+- Bucket `eros-files` confirmado como privado, límite de 10 MB.
+- Registro público de Auth deshabilitado y acceso anónimo de Auth deshabilitado, comprobados mediante `/auth/v1/settings`.
+- El propietario creó directamente su usuario confirmado; su UUID quedó vinculado únicamente en la tabla privada de autorización.
+- En la base real, asumiendo el rol `authenticated` y la identidad del propietario, la API de escritura autorizó una nota temporal. La transacción se revirtió: no quedaron registros de prueba.
+- Con una identidad diferente, la función devolvió `false` para autorización y rechazó la escritura con `insufficient_privilege`.
+
+No se conoció ni registró la contraseña del propietario. No se comprobó un inicio de sesión en el panel con esa contraseña, el correo de recuperación, una carga real de documentos, ni concurrencia de conexiones reales. Estas pruebas requerirán los archivos reales y la sesión del propietario. El análisis de seguridad de Supabase devolvió únicamente una observación informativa sobre RLS sin políticas en `eros_private.owner`: ese bloqueo es intencional; los roles de la API no tienen permisos sobre esa tabla.
