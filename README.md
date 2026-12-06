@@ -6,6 +6,8 @@ Sitio público de transparencia y panel exclusivo del propietario. GitHub Pages 
 - Repositorio: https://github.com/Abnerlr/ayudemos-a-eros
 - Supabase: proyecto `sleqlfskypdxtebsmzbf`, Ayudemos a Eros.
 
+La portada incluye una galería pública con las seis fotos y los dos videos de Eros proporcionados por el propietario, guardados en `public/media/`. Las fotos se pueden ampliar y los videos tienen controles, sin reproducción automática. Si configurás una fotografía principal publicada en el panel, aparece al inicio de la galería. Los videos se cargan únicamente al seleccionarlos. Estos medios de portada se actualizan en el repositorio; los documentos de atención continúan administrándose en Supabase.
+
 La instalación del esquema inicial y la vinculación del único propietario ya se realizaron en este proyecto: no volver a ejecutar `setup.sql` ni `owner.sql`. El registro público y los accesos anónimos de Auth están deshabilitados. El panel está en https://abnerlr.github.io/ayudemos-a-eros/#admin y usa el correo y la contraseña que el propietario creó directamente en Supabase.
 
 Los pasos de instalación siguientes sirven para una instalación nueva. El aviso de registros iniciales permanece visible hasta que el propietario incorpore y concilie las ayudas anteriores y marque la casilla correspondiente en Página y SINPE.
