@@ -14,6 +14,13 @@ export async function rpc(name, args = {}) {
 export const snapshot = () => rpc('eros_snapshot');
 export const save = (table, id, payload) => rpc('eros_save', { p_table: table, p_id: id || null, p_data: payload });
 export const adminData = () => rpc('eros_admin_data');
+export async function deleteDocument(id, reason) {
+  const path = await rpc('eros_delete_document', { p_id: id, p_reason: reason, p_finalize: false });
+  if (!path) return;
+  const { error } = await db.storage.from('eros-files').remove([path]);
+  if (error) throw new Error('El documento ya fue retirado del público, pero no se pudo borrar el archivo. Usá “Reintentar eliminación”.');
+  await rpc('eros_delete_document', { p_id: id, p_reason: reason, p_finalize: true });
+}
 export async function fileUrl(path) {
   const { data, error } = await db.storage.from('eros-files').createSignedUrl(path, 300);
   if (error) throw new Error('No se pudo abrir el archivo. Actualizá e intentá de nuevo.');

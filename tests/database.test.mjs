@@ -14,6 +14,7 @@ test('PostgreSQL: esquema, API, permisos, archivos, auditoría e integridad fina
  create table storage.objects(id uuid default gen_random_uuid(),bucket_id text,name text); alter table storage.objects enable row level security;
  grant usage on schema storage to anon,authenticated; grant select,insert,update,delete on storage.objects to anon,authenticated;`);
  await db.exec(await readFile(new URL('../supabase/setup.sql',import.meta.url),'utf8'));
+ await db.exec(await readFile(new URL('../supabase/document-deletion.sql',import.meta.url),'utf8'));
  await db.query(`insert into eros_private.owner(user_id) values($1)`,[owner]);
  async function as(role,uid='') { await db.exec(`reset role;`); await db.query(`select set_config('request.jwt.claim.sub',$1,false)`,[uid]); await db.exec(`set role ${role}`); }
  const rpc = async (table,id,data) => (await db.query('select public.eros_save($1,$2,$3::jsonb) id',[table,id,JSON.stringify(data)])).rows[0].id;
@@ -90,6 +91,29 @@ test('PostgreSQL: esquema, API, permisos, archivos, auditoría e integridad fina
   await rpc('documents',documentId,{published:false,change_reason:'Documento retirado para revisión'});
   await as('anon'); assert.equal((await db.query('select * from storage.objects')).rows.length,0);
   const s=await snap(); assert.equal(s.documents.length,0); assert.ok(s.changes.some(c=>c.reason==='Registro duplicado corregido'));
+ });
+ await t.test('Eliminar documentos: solo propietario, archivo real, referencias y auditoría',async () => {
+  await as('authenticated',stranger);
+  await assert.rejects(db.query('select public.eros_delete_document($1,$2,false)',[documentId,'Eliminar prueba']),/propietario/);
+  await as('authenticated',owner);
+  await rpc('documents',documentId,{published:true,change_reason:'Documento revisado'});
+  const expenseId=await rpc('expenses',null,{stage_id:'surgery',amount_minor:10,concept:'Gasto de prueba con respaldo',paid_on:'2025-01-01',document_id:documentId,change_reason:'Gasto de prueba'});
+  // No se puede borrar un archivo de un documento activo mediante Storage.
+  await db.query('delete from storage.objects where name=$1',['uploads/aaaaaaaa-aaaa.pdf']);
+  assert.equal((await db.query('select count(*) n from storage.objects')).rows[0].n,1);
+  const args=[documentId,'Eliminar documento de prueba'];
+  await db.query('select public.eros_delete_document($1,$2,false)',args);
+  assert.equal((await snap()).documents.length,0);
+  await assert.rejects(rpc('documents',documentId,{published:true,change_reason:'Intento de republicación'}),/proceso de eliminación/);
+  await assert.rejects(db.query('select public.eros_delete_document($1,$2,true)',args),/archivo aún/);
+  await as('anon'); assert.equal((await db.query('select * from storage.objects')).rows.length,0);
+  await as('authenticated',owner);
+  await db.query('delete from storage.objects where name=$1',['uploads/aaaaaaaa-aaaa.pdf']);
+  await db.query('select public.eros_delete_document($1,$2,true)',args);
+  assert.equal((await db.query('select * from public.eros_documents')).rows.length,0);
+  assert.equal((await db.query('select document_id from public.eros_expenses where id=$1',[expenseId])).rows[0].document_id,null);
+  assert.ok((await db.query("select * from public.eros_audit where after_data->>'deleted'='true'")).rows.length);
+  assert.equal((await db.query('select public.eros_delete_document($1,$2,true) path',args)).rows[0].path,null);
  });
  await db.close();
 });

@@ -24,7 +24,7 @@ Abrí la dirección que indique Vite. Sin configuración, se puede revisar todo 
 ## Conectar Supabase
 
 1. Creá un proyecto nuevo dedicado a Eros. No ejecutes el esquema en otro proyecto que ya tenga tablas de Eros: `setup.sql` es una instalación inicial transaccional, no una actualización.
-2. En SQL Editor ejecutá el contenido completo de `supabase/setup.sql` una sola vez.
+2. En SQL Editor ejecutá el contenido completo de `supabase/setup.sql` una sola vez. Después ejecutá `supabase/document-deletion.sql` para habilitar la eliminación de documentos.
 3. En Authentication, deshabilitá el registro de usuarios nuevos y los inicios de sesión anónimos. Usá correo y contraseña y creá manualmente tu cuenta propietaria con un correo bajo tu control. Completá su verificación o confirmación desde el panel de Supabase.
 4. Copiá el UUID de esa cuenta. Sustituí el marcador de `supabase/owner.sql` y ejecutá ese archivo desde SQL Editor. No escribas una contraseña en SQL, en el código o en GitHub.
 5. En la configuración de Data API, verificá que `public` sea un esquema expuesto. **No expongás `eros_private`.** El esquema ya incluye los `GRANT` necesarios para las tablas y funciones de Eros.
@@ -83,6 +83,8 @@ Los importes se ingresan en colones, con hasta dos decimales. Internamente se gu
 4. Seleccioná una fotografía publicada de Eros en Página y SINPE. Las novedades también pueden usar una fotografía publicada.
 5. Para gastos, asociá el respaldo desde el selector. Una proforma no demuestra un pago: los gastos se registran aparte, solo después de pagarlos.
 6. Para reemplazar un archivo, creá un documento nuevo y retirás la publicación del anterior. No se sobrescriben archivos: así una versión pública nunca se reemplaza accidentalmente por un original privado.
+
+7. Para borrar un documento, usá **Eliminar**, revisá el título y confirmá **Eliminar definitivamente**. El archivo se retira del público, se borra del almacenamiento y se elimina su registro. Si estaba asociado a una foto o un gasto, solo se quita el adjunto; el gasto y su monto permanecen. La auditoría conserva constancia de la eliminación. Si falla el almacenamiento, aparece **Reintentar eliminación**: el documento permanece retirado del público hasta completar el proceso.
 
 Los enlaces de consulta son firmados y duran cinco minutos. Al retirar una publicación se bloquean nuevas consultas, aunque un enlace ya emitido puede funcionar hasta su vencimiento. Un archivo descargado por terceros no se puede revocar. Conservá localmente los originales sensibles; si cargás uno como documento privado, no marques su revisión o publicación.
 

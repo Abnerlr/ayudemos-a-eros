@@ -165,7 +165,7 @@ from public.eros_stages s;
 
 -- Todos los cambios se serializan tomando el mismo bloqueo antes de leer saldos.
 -- Las tablas no aceptan escritura directa desde los roles de la API.
-create function eros_private.save(p_table text,p_id text,p_data jsonb) returns text
+create or replace function eros_private.save(p_table text,p_id text,p_data jsonb) returns text
 language plpgsql volatile security definer set search_path = '' as $$
 declare cols text; selectors text; assignments text; result_id text; key text;
 begin
@@ -175,12 +175,13 @@ begin
   perform 1 from public.eros_campaign where id='eros' for update;
   if coalesce(length(trim(p_data->>'change_reason')),0) < 3 then raise exception 'Indicá el motivo público del registro o cambio'; end if;
   for key in select jsonb_object_keys(p_data) loop
-    if key in ('id','updated_at') or not exists (
+    if key in ('id','updated_at','delete_pending') or not exists (
       select 1 from information_schema.columns where table_schema='public' and table_name='eros_'||p_table and column_name=key
     ) then raise exception 'Campo no permitido: %',key; end if;
   end loop;
   if p_table in ('campaign','stages') and p_id is null then raise exception 'No se pueden crear campañas ni etapas adicionales'; end if;
   if p_table='documents' and p_id is not null and p_data ? 'path' then raise exception 'El archivo no se reemplaza: creá un documento nuevo y revisalo'; end if;
+  if p_table='documents' and p_id is not null and exists(select 1 from public.eros_documents d where d.id::text=p_id and to_jsonb(d)->>'delete_pending'='true') then raise exception 'Documento en proceso de eliminación. Reintentá eliminarlo.'; end if;
   select string_agg(format('%I',k),','), string_agg(format('r.%I',k),','), string_agg(format('%I=r.%I',k,k),',')
     into cols, selectors, assignments from jsonb_object_keys(p_data) k;
   if p_id is null then
