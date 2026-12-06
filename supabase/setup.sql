@@ -148,7 +148,7 @@ create index eros_transfers_source on public.eros_transfers(from_stage);
 create index eros_transfers_destination on public.eros_transfers(to_stage);
 create index eros_audit_record on public.eros_audit(table_name,record_id);
 
-insert into public.eros_campaign(id,story) values ('eros', 'Eros fue rescatado en Barrio Corazón de Jesús. Gracias a las primeras ayudas, ya recibió consulta veterinaria, exámenes de sangre y radiografías. Ahora necesita una operación. Aquí podés conocer su historia, ver cada aporte y acompañar su recuperación.');
+insert into public.eros_campaign(id,story) values ('eros', 'Eros fue rescatado en San Jose Sabana Sur Barrio Corazón de Jesús. Gracias a las primeras ayudas, ya recibió consulta veterinaria, exámenes de sangre y radiografías. Ahora necesita una operación. Aquí podés conocer su historia, ver cada aporte y acompañar su recuperación.');
 insert into public.eros_stages(id,name,description,medical_status,goal_minor,position) values
 ('first','Primeras atenciones','Consulta veterinaria, exámenes de sangre y radiografías.','done',null,1),
 ('surgery','Operación','La siguiente etapa de su atención.','pending',31500000,2),
