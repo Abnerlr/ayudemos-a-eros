@@ -1,8 +1,9 @@
 import './style.css';
 import './gallery.css';
 import { renderGallery, bindGallery } from './gallery.js';
+import { paymentContent } from './payment-dialog.js';
 import { appendDocuments, saveDocumentBatch } from './document-batch.js';
-import { configured, db, snapshot, rpc, adminData, save, fileUrl, upload, deleteDocument } from './api.js';
+import { configured, db, snapshot, paymentInfo, rpc, adminData, save, fileUrl, upload, deleteDocument } from './api.js';
 import { esc, money, percentText, date, datetime, finances, toMinor, csv, contributionName, consentMessage } from './core.js';
 
 const app = document.querySelector('#app');
@@ -16,6 +17,7 @@ const baseStages = [
  { id: 'recovery', name: 'Recuperación', description: 'Fisioterapia y cuidados posteriores.', medical_status: 'pending', goal_minor: null }
 ];
 let state = null, publicError = '', loading = configured, busy = false;
+let helpRequest = 0, pendingPublicRender = false;
 let stageFilter = 'all', visibleCount = 8, adminState = null, tab = 'contributions', editing = null;
 const statusLabel = { done: 'Realizado', pending: 'Pendiente', in_progress: 'En proceso' };
 const categoryLabel = { proforma: 'Proforma · costo previsto', factura: 'Factura · documento emitido', radiografia: 'Radiografía', resultado: 'Resultado', foto: 'Fotografía', otro: 'Documento' };
@@ -61,19 +63,37 @@ async function hydrateImages() {
 }
 async function copy(value) { try { await navigator.clipboard.writeText(value); toast('Copiado. Gracias por compartir.'); } catch { toast('No se pudo copiar. Podés seleccionar y copiar el texto manualmente.'); } }
 function publicURL() { const url = new URL(location.href); url.hash = ''; return url.href; }
-function showHelp() {
+async function showHelp() {
+ const request = ++helpRequest;
+ const dialog = document.querySelector('#help-dialog');
  document.querySelector('#help-title').textContent = 'Tu ayuda cuenta';
- const c = state?.campaign;
- document.querySelector('#help-content').innerHTML = c?.sinpe?.trim() && c?.holder?.trim() ? `<p>Por SINPE Móvil</p><strong class="sinpe-number">${esc(c.sinpe)}</strong><p>A nombre de <strong>${esc(c.holder)}</strong></p><button class="button" id="copy-sinpe">Copiar datos</button>${c.instructions ? `<p>${esc(c.instructions)}</p>` : ''}${c.contact ? `<p>Consultas: ${esc(c.contact)}</p>` : ''}<p class="fine-print">El aporte se realiza fuera de esta página. Una vez verificado, se registra manualmente. Podés solicitar aparecer como “Anónimo”.</p>` : '<p>Los datos para recibir aportes todavía no están publicados. Mientras tanto, podés ayudar compartiendo su historia.</p>';
- document.querySelector('#copy-sinpe')?.addEventListener('click', () => copy(`SINPE Móvil: ${c.sinpe}\nTitular: ${c.holder}`));
- document.querySelector('#help-dialog').showModal();
+ const content = document.querySelector('#help-content');
+ content.innerHTML = paymentContent('loading');
+ if (!dialog.open) dialog.showModal();
+ try {
+  const campaign = state?.campaign || await paymentInfo();
+  if (request !== helpRequest || !dialog.isConnected || !dialog.open) return;
+  content.innerHTML = paymentContent('ready',campaign);
+  document.querySelector('#copy-sinpe')?.addEventListener('click', () => copy(`SINPE Móvil: ${campaign.sinpe}\nTitular: ${campaign.holder}`));
+ } catch {
+  if (request !== helpRequest || !dialog.isConnected || !dialog.open) return;
+  content.innerHTML = paymentContent('error');
+  document.querySelector('#retry-sinpe').onclick = showHelp;
+ }
 }
 function bindPublic() {
+ document.querySelectorAll('dialog').forEach(dialog => dialog.addEventListener('close', () => {
+  if (dialog.id === 'help-dialog') helpRequest++;
+  if (pendingPublicRender && !document.querySelector('dialog[open]') && !location.hash.startsWith('#admin')) {
+   pendingPublicRender = false; const y = scrollY; renderPublic(); scrollTo(0,y);
+  }
+ }));
  document.querySelectorAll('[data-help]').forEach(b => b.onclick = showHelp);
  document.querySelector('[data-refresh]').onclick = () => refresh(true);
  document.querySelector('#stage-filter').onchange = event => { stageFilter = event.target.value; visibleCount = 8; const y = scrollY; renderPublic(); scrollTo(0, y); document.querySelector('#stage-filter').focus({ preventScroll: true }); };
  document.querySelector('#more-donations')?.addEventListener('click', () => { visibleCount += 8; const y = scrollY; renderPublic(); scrollTo(0, y); });
  document.querySelector('[data-share]').onclick = () => {
+  helpRequest++;
   const dialog = document.querySelector('#help-dialog');
   document.querySelector('#help-title').textContent = 'Compartí su historia';
   document.querySelector('#help-content').innerHTML = `<p>Ayudemos a Eros a dar su siguiente paso.</p><a class="button" href="https://wa.me/?text=${encodeURIComponent('Acompañá la recuperación de Eros. Aportes y avances: ' + publicURL())}" target="_blank" rel="noopener noreferrer">Compartir por WhatsApp</a><button class="button secondary" id="copy-link">Copiar enlace</button>`;
@@ -98,7 +118,7 @@ async function refresh(manual = false) {
  if (manual) { const button = document.querySelector('[data-refresh]'); if (button) { button.disabled = true; button.textContent = 'Consultando…'; } }
  try { const next = await snapshot(); if (!next?.campaign || next.stages?.length !== 3) throw new Error('La configuración de la campaña está incompleta.'); state = next; publicError = ''; }
  catch(e) { state = null; publicError = e.message; }
- finally { busy = false; loading = false; if (!location.hash.startsWith('#admin')) { const y = scrollY; const openDetail = [...document.querySelectorAll('details')].map(d => d.open); renderPublic(); document.querySelectorAll('details').forEach((d,i) => { d.open = openDetail[i] || false; }); scrollTo(0,y); } }
+ finally { busy = false; loading = false; if (!location.hash.startsWith('#admin')) { if (document.querySelector('dialog[open]')) { pendingPublicRender = true; } else { const y = scrollY; const openDetail = [...document.querySelectorAll('details')].map(d => d.open); renderPublic(); document.querySelectorAll('details').forEach((d,i) => { d.open = openDetail[i] || false; }); scrollTo(0,y); } } }
 }
 
 // Panel con formularios explícitos y una sola API de escritura autorizada en SQL.

@@ -12,6 +12,16 @@ export async function rpc(name, args = {}) {
   return data;
 }
 export const snapshot = () => rpc('eros_snapshot');
+export async function paymentInfo() {
+  if (!db) throw new Error('La conexión todavía no está configurada.');
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 12000);
+  try {
+    const {data,error} = await db.from('eros_campaign').select('sinpe,holder,instructions,contact').eq('id','eros').abortSignal(controller.signal).single();
+    if (error) throw new Error('No se pudo consultar SINPE.');
+    return data;
+  } finally { clearTimeout(timer); }
+}
 export const save = (table, id, payload) => rpc('eros_save', { p_table: table, p_id: id || null, p_data: payload });
 export const adminData = () => rpc('eros_admin_data');
 export async function deleteDocument(id, reason) {
