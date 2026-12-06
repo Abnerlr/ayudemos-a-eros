@@ -44,14 +44,26 @@ test('PostgreSQL: esquema, API, permisos, archivos, auditoría e integridad fina
   assert.equal(Number(b.find(s=>s.id==='first').received)+Number(b.find(s=>s.id==='first').incoming)-Number(b.find(s=>s.id==='first').outgoing)-Number(b.find(s=>s.id==='first').spent),0);
   assert.equal((await snap()).contributions.reduce((a,r)=>a+r.amount_minor,0),3000000);
  });
- await t.test('Bloquea sobregiros, traslados inválidos y anulaciones que rompen saldos; rollback incluye auditoría',async () => {
+ await t.test('Bloquea traslados sin fondos y montos inválidos; rollback incluye auditoría',async () => {
   const before=(await db.query('select count(*) n from public.eros_audit')).rows[0].n;
   await assert.rejects(rpc('transfers',null,{from_stage:'first',to_stage:'surgery',amount_minor:1,paid_on:'2025-01-03',explanation:'Prueba',change_reason:'Prueba de saldo'}),/Saldo insuficiente/);
-  await assert.rejects(rpc('contributions',first,{status:'void',change_reason:'Corregir aporte anterior'}),/Saldo insuficiente/);
   await assert.rejects(rpc('transfers',null,{from_stage:'surgery',to_stage:'surgery',amount_minor:1,paid_on:'2025-01-03',explanation:'Prueba',change_reason:'Prueba inválida'}),/check constraint/);
   await assert.rejects(rpc('contributions',null,donation('surgery',-1)),/check constraint/);
   assert.equal((await db.query('select count(*) n from public.eros_audit')).rows[0].n,before);
   await assert.rejects(db.exec(`update public.eros_contributions set amount_minor=1`),/permission denied/);
+ });
+ await t.test('Permite gastos sin aportes, gastos mayores y correcciones con saldo negativo',async () => {
+  const expense=await rpc('expenses',null,{stage_id:'recovery',amount_minor:500000,concept:'Fisioterapia adelantada',paid_on:'2025-01-03',change_reason:'Gasto pagado antes de recibir aportes'});
+  let balance=(await db.query("select received+incoming-outgoing-spent balance from public.eros_balances where id='recovery'")).rows[0].balance;
+  assert.equal(Number(balance),-500000);
+  const contribution=await rpc('contributions',null,donation('recovery',100000));
+  await rpc('expenses',expense,{amount_minor:600000,change_reason:'Monto de factura corregido'});
+  await rpc('contributions',contribution,{status:'void',change_reason:'Aporte duplicado corregido'});
+  balance=(await db.query("select received+incoming-outgoing-spent balance from public.eros_balances where id='recovery'")).rows[0].balance;
+  assert.equal(Number(balance),-600000);
+  // El déficit de otra etapa no bloquea gastos, notas ni la edición de documentos.
+  await rpc('notes',null,{reference:'Déficit',body:'Gasto cubierto por adelantado',change_reason:'Nota de respaldo'});
+  await rpc('expenses',expense,{status:'void',change_reason:'Fin de prueba temporal'});
  });
  await t.test('Consentimiento, agradecimientos vinculados y notas privadas',async () => {
   await assert.rejects(rpc('contributions',null,donation('surgery',100,'Persona sin permiso')),/check constraint/);
@@ -60,7 +72,7 @@ test('PostgreSQL: esquema, API, permisos, archivos, auditoría e integridad fina
   await rpc('contributions',null,{...donation('surgery',100),thank_id:thank});
   assert.equal((await snap()).thanks.length,0);
   await rpc('notes',null,{reference:'Registro privado',body:'Información sensible',change_reason:'Nota interna'});
-  assert.equal((await db.query('select public.eros_admin_data() d')).rows[0].d.notes.length,1);
+  assert.ok((await db.query('select public.eros_admin_data() d')).rows[0].d.notes.some(n=>n.body==='Información sensible'));
  });
  await t.test('Archivos privados no accesibles hasta revisión y publicación',async () => {
   await db.exec(`insert into storage.objects(bucket_id,name) values('eros-files','uploads/aaaaaaaa-aaaa.pdf')`);

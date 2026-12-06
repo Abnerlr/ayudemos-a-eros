@@ -190,8 +190,11 @@ begin
     execute format('update public.%I t set %s, updated_at=clock_timestamp() from jsonb_populate_record(null::public.%I,$1) r where t.id::text=$2 returning t.id::text','eros_'||p_table,assignments,'eros_'||p_table) into result_id using p_data,p_id;
     if result_id is null then raise exception 'El registro no existe'; end if;
   end if;
-  if exists(select 1 from public.eros_balances where received+incoming-outgoing-spent < 0) then
-    raise exception 'Saldo insuficiente en una etapa. Registrá primero los aportes o revisá los traslados y gastos.';
+  if p_table='transfers' and exists(
+    select 1 from public.eros_transfers t join public.eros_balances b on b.id=t.from_stage
+    where t.id::text=result_id and t.status='active' and b.received+b.incoming-b.outgoing-b.spent < 0
+  ) then
+    raise exception 'Saldo insuficiente para trasladar dinero desde esta etapa. Los gastos pueden superar los aportes, pero solo se puede trasladar saldo disponible.';
   end if;
   return result_id;
 end;

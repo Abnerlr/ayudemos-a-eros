@@ -59,7 +59,7 @@ La versión compilada puede generarse con `npm run build`; el resultado queda en
 5. Si queda un saldo real, registrá en **Traslados** el paso de Primeras atenciones a Operación con fecha y explicación.
 6. Registrá los nuevos aportes para Operación en esa etapa.
 
-Los importes se ingresan en colones, con hasta dos decimales. Internamente se guardan como céntimos enteros. Primero hay que registrar los aportes: una operación que deje una etapa con saldo negativo se rechaza por completo. Si adelantaste dinero personalmente y querés incluirlo como aporte, documentalo explícitamente; no inventés ingresos para cuadrar las cuentas.
+Los importes se ingresan en colones, con hasta dos decimales. Internamente se guardan como céntimos enteros. Podés registrar gastos aunque todavía no haya aportes o aunque sean mayores a lo recaudado: el saldo negativo muestra la diferencia. No inventés aportes para cuadrar las cuentas. Los traslados entre etapas sí requieren saldo disponible en el origen.
 
 ## Reglas financieras
 
@@ -72,7 +72,7 @@ Los importes se ingresan en colones, con hasta dos decimales. Internamente se gu
 - Pagar un gasto no hace retroceder el financiamiento alcanzado.
 - Un traslado posterior a otra etapa sí reduce los fondos asignados a la etapa de origen. Debe quedar explicado públicamente.
 - Si se supera la meta, el excedente se muestra separado. Su destino no cambia automáticamente.
-- Las correcciones y anulaciones conservan el historial. Si una corrección produciría saldo negativo, primero hay que corregir los movimientos dependientes.
+- Las correcciones y anulaciones conservan el historial y pueden dejar saldo negativo. Esto no impide seguir registrando gastos, aportes o documentos.
 - La meta inicial es estimada, de ₡315.000. La recuperación no tiene presupuesto hasta que se registre uno real.
 
 ## Documentos, fotos y privacidad

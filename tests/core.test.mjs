@@ -25,6 +25,11 @@ test('Pagar la operación conserva el progreso y baja el disponible', () => {
  const f = finances(stages,[c('surgery',31500000)],[c('surgery',31500000)]);
  assert.equal(f.stages[1].percent,100); assert.equal(f.stages[1].remaining,0); assert.equal(f.stages[1].balance,0);
 });
+test('Gastos superiores a los aportes muestran déficit sin aumentar la recaudación',()=>{
+ const f=finances(stages,[c('surgery',1000000)],[c('surgery',1500000),c('first',250000)]);
+ assert.equal(f.balance,-750000);assert.equal(f.stages[1].balance,-500000);
+ assert.equal(f.stages[0].balance,-250000);assert.equal(f.received,1000000);assert.equal(f.stages[1].remaining,30500000);
+});
 test('Anulaciones excluidas y excedente separado', () => {
  const f = finances(stages,[c('surgery',32000000),c('surgery',10000000,'void')]);
  assert.equal(f.received,32000000); assert.equal(f.stages[1].percent,100); assert.equal(f.stages[1].surplus,500000);
